@@ -37,6 +37,7 @@ import { checkForUpdate, downloadAndInstall, fetchChecksum, RELEASES_PAGE } from
 import { forgetCoach } from '../lib/coach-api.js'
 import LegalLinks from '../components/LegalLinks.jsx'
 import OuraCard from '../components/OuraCard.jsx'
+import AppleHealthCard from '../components/AppleHealthCard.jsx'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -884,6 +885,7 @@ export default function Settings({ page = null, find = null, via = null }) {
         {MOBILE && android && S.autoBackup && <BackupFolderRow />}
       </Section>
       {MOBILE && android && <HealthConnectCard S={S} toast={toast} />}
+      {!MOBILE && !DEMO && <AppleHealthCard />}
       {/* Oura: a server-side connection (OAuth callback on this origin), so signed-in web only. */}
       {user && !MOBILE && !DEMO && <OuraCard />}
       <Section title={t('Bring data in')}>

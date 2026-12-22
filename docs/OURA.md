@@ -150,8 +150,43 @@ The Oura API has no write endpoint for workouts (spec 1.43: every `usercollectio
   ([Automatic Activity Detection](https://support.ouraring.com/hc/en-us/articles/360063022993-Automatic-Activity-Detection)).
   Not verified with Gymly yet: which Oura activity type a Gymly strength session maps to, and
   whether Oura imports past days.
-- **iOS:** Oura imports workouts from Apple Health, but Gymly does not write to Apple Health
-  (there is no HealthKit integration), so there is no route on iPhone today.
+- **iPhone (home-screen web app):** Oura imports workouts from Apple Health. A web page cannot write
+  there, but a shortcut in Apple's Shortcuts app can, so Gymly opens one and fills in the start and
+  the length. See below. Whoop imports from Apple Health too, and scores the session with the heart
+  rate its own band measured.
+
+### iPhone: Send to Apple Health
+
+Settings → Data & backup → **Send to Apple Health** (off by default, kept on this phone only) sends
+a strength workout when you finish it. One logged for an earlier day, or finished before it was on,
+has a button in its details instead. Either way it opens
+`shortcuts://run-shortcut?name=Gymly&input=text&text=<JSON>`, where the JSON is
+`{"start":"2026-12-22 07:05","minutes":45}`, on the phone's own clock (`frontend/src/lib/apple-health.js`).
+
+The shortcut, made once by hand and called exactly **Gymly**:
+
+1. **Get Dictionary from Input**: Shortcut Input
+2. **Get Dictionary Value**: Value for `start` in Dictionary
+3. **Get Dates from Input**: Dictionary Value
+4. **Get Dictionary Value**: Value for `minutes` in the Dictionary of step 1
+5. **Log Workout**: a strength training type, Date = Dates, Duration = the value of step 4 in minutes,
+   Calories 0, Distance 0
+
+Worth knowing:
+
+- Strength sessions only. Log Workout takes its type from the shortcut, not from the input, so a
+  session that is all cardio has no button.
+- The phone switches to Shortcuts for a moment: iOS has no way for a web page to do this unseen.
+- Nothing is updated later: a workout edited, moved or deleted in Gymly
+  stays in Apple Health as it was sent. A second send adds a second copy, so Gymly asks first. It
+  cannot tell whether the shortcut saved the first one.
+- In the Health app, let Oura and Whoop read Workouts but not write them. Both add sessions of
+  their own otherwise, and the same hour shows up more than once.
+- Oura imports a workout on its own day only, so send it before midnight.
+
+Checked on an iPhone on 2026-12-22: a session logged by a shortcut with fixed values arrived in
+Apple Health, Oura and Whoop (Whoop took a while), and the shortcut above saved the start and the
+length passed in through the address. Not checked yet: Finish opening it from the home-screen app.
 
 ## AI assistants and Oura
 

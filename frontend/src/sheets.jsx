@@ -8,7 +8,8 @@ import { lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRo
 import { usesBar, defaultBarWeight, hasBarOverride, isNoBar } from './lib/bar.js'
 import { PLATE_SIZES, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
-import { beep, vibrate } from './lib/sound.js'
+import { beep, vibrate, appleTouchDevice } from './lib/sound.js'
+import { appleHealthOn, shortcutUrl, wasSent, markSent } from './lib/apple-health.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions } from './lib/starter.js'
@@ -2916,6 +2917,7 @@ function WorkoutDetail({ w, close }) {
       }
     })}>{t('Save as routine')}</Button>
     <div style={{ height: 8 }} />
+    <AppleHealthButton w={st.workouts.find(x => sameWorkout(x, w)) || w} style={{ marginBottom: 8 }} />
     <Button icon="copy" onClick={copyAsText}>{t('Copy as text')}</Button>
     <div style={{ height: 8 }} />
     <Button icon="share" onClick={shareAsImage}>{t('Share as image')}</Button>
@@ -3637,6 +3639,29 @@ function CardioDone({ st, w }) {
   </div>
 }
 
+// Hands a strength workout to the person's own shortcut, which writes it to Apple Health
+// (lib/apple-health.js). Gymly never hears whether it was saved, and Apple Health keeps every copy
+// it is given, so a second send asks first.
+const appleHealthUrl = w => (!MOBILE && appleHealthOn() && appleTouchDevice() ? shortcutUrl(w) : null)
+// Finish sends it on its own (doFinishWorkout). iOS opens another app only on a tap, and Finish is
+// one: this has to run in that same tap, not after an await or a timer.
+function sendToAppleHealth(w) {
+  const url = appleHealthUrl(w)
+  if (!url) return
+  markSent(w)
+  window.location.assign(url)
+}
+function AppleHealthButton({ w, style }) {
+  const [sent, setSent] = useState(() => wasSent(w))
+  if (!appleHealthUrl(w)) return null
+  const send = () => { setSent(true); sendToAppleHealth(w) }
+  return <Button icon={sent ? 'check' : 'heart'} style={style} onClick={() => (sent ? confirmSheet({
+    title: t('Send it again?'),
+    message: t('If Apple Health already has this workout, sending it again adds a second copy.'),
+    confirmText: t('Send again'), onConfirm: send,
+  }) : send())}>{sent ? t('Sent to Shortcuts') : t('Send to Apple Health')}</Button>
+}
+
 function FinishSummary({ w, prs, e1prs = [], close }) {
   const st = useStore(s => s.S)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
@@ -3660,6 +3685,7 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
     {/* The moment for a progress photo or the clip of a set: the workout is already saved, so
         what is added here goes straight onto its record. */}
     <div style={{ textAlign: 'start' }}><WorkoutMediaSection w={w} hint /></div>
+    <AppleHealthButton w={w} style={{ marginBottom: 8 }} />
     <Button variant="primary" onClick={() => closeThenNav(close, '/home')}>{t('Nice!')}</Button>
   </div>
 }
@@ -3750,5 +3776,8 @@ function doFinishWorkout() {
   // into s.active, which is gone. What it held is not logged, like any set left unchecked.
   useUI.getState().stopWork()
   beep(snd(), 880, 0.15); beep(snd(), 1100, 0.15, 0.18); beep(snd(), 1320, 0.3, 0.36)
+  // Saved above, before the phone switches to Shortcuts. A workout logged into the past keeps the
+  // button instead: Oura takes one only on its own day, and it may be in Apple Health already.
+  if (!past) sendToAppleHealth(w)
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} close={close} />, { kind: 'center', locked: true })
 }
