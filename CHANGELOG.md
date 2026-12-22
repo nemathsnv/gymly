@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Finished workouts go to Apple Health from the iPhone web app**, and from there to Oura and
+  Whoop. Settings → Data & backup → **Send to Apple Health** (off until you want it, on this phone
+  only). Finishing a strength workout then opens a shortcut you make once in Apple's Shortcuts app,
+  with the start and the length filled in; the card lists the steps. Past workouts have a button,
+  and Gymly asks before it sends the same one twice (docs/OURA.md).
 - **Missed a workout? Reschedule it, skip it or keep your schedule.** When a planned session from
   a previous day went by without a workout, Home now asks what to do with it. **Reschedule**
   shows a preview first: the missed session moves to today (or tomorrow, if you already trained
