@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { next } from '#next'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtDate, localTZ } from '../lib/format.js'
@@ -177,9 +178,10 @@ export default function HabitDetail({ id: idProp }) {
     <div className="card">
       <h2 style={{ margin: '0 0 8px' }}>{t('Last 12 weeks')}</h2>
       <Weeks rows={rows} label={t(c.weeks)} />
-      <div className="small muted" style={{ marginTop: 8 }}>
+      {/* The redesign's bars are not green, and the legend above already names each colour. */}
+      {!next && <div className="small muted" style={{ marginTop: 8 }}>
         {h.builtin ? t('Green: no alcohol. Orange: drank. Grey: not logged.') : t('Green: {0}. Orange: {1}. Grey: not logged.', t(w.good), t(w.bad))}
-      </div>
+      </div>}
     </div>
 
     <div className="muted small" style={{ margin: '4px 4px 24px' }}>

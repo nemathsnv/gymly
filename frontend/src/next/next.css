@@ -22,9 +22,6 @@
 .nx body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--gr);pointer-events:none}
 .nx .workout-swipe-card,.nx .workout-swipe-preview{background:none}
 .nx .workout-swipe-stack{overflow:visible;overflow-x:clip;margin:0 -20px}.nx .workout-swipe-card,.nx .workout-swipe-preview{padding:0 20px}.nx .workout-swipe-preview{width:100%}
-.nx .hdr h1{font-weight:650;letter-spacing:-.025em}
-.nx .iconbtn{min-width:44px;min-height:44px}
-.nx .btn{border-radius:26px}
 .nx #app{max-width:480px}
 .nx .nx-home,.nx .nx-work{font-size:16px;line-height:1.35}
 
@@ -105,14 +102,13 @@
 
 .nx-stage{position:relative;margin:0 -20px;height:204px;display:flex;justify-content:center;align-items:center}
 .nx-demo{position:relative;display:block;height:204px;width:262px;overflow:hidden}
-.nx-demo.own{width:276px;height:204px}.nx-demo.own img{position:absolute;left:0;top:0;width:276px;height:255px;transition:opacity .35s;object-fit:contain}
-.nx-demo.own{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.nx-stage:has(.own){height:222px}.nx-demo.own{width:240px;height:222px}.nx-demo.own img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .35s;object-fit:contain}
 .nx-demo.clip,.nx-demo.custom{background:#fff;border-radius:24px;width:204px;height:196px}.nx-demo.clip img,.nx-demo.clip video{width:100%;height:100%;object-fit:contain;display:block}
-.nx-stage:has(.clip,.custom){padding-inline-end:44px}.nx-stage:has(.clip,.custom) .nx-size{padding:0 12px}.nx-stage:has(.clip,.custom) .nx-size .icn{display:none}
+.nx-stage:has(.clip,.custom){padding-inline-end:44px}.nx-stage .nx-size{padding:0 12px}.nx-stage .nx-size .icn{display:none}
 .nx-demo.body{display:flex;justify-content:center}
 .nx-size{position:absolute;right:20px;top:2px;height:44px;padding:0 14px 0 12px;border-radius:22px;background:rgba(var(--w),.12);display:flex;align-items:center;gap:6px;font-size:15px;font-weight:550}.nx-size .icn{font-size:18px}.nx-size.still{position:static;flex:none;padding:0 16px}
 .nx-side{display:flex;align-items:center;gap:14px;margin:4px 0}.nx-side .nx-title{flex:1;min-width:0}
-.nx-demo.small{width:104px;height:96px;border-radius:20px;flex:none;background:rgba(var(--w),.07);-webkit-mask-image:none;mask-image:none;display:flex;align-items:center;justify-content:center}.nx-demo.small.own img{width:104px;height:96px}.nx-demo.small.clip{background:#fff}
+.nx-demo.small{width:104px;height:96px;border-radius:20px;flex:none;background:rgba(var(--w),.07);display:flex;align-items:center;justify-content:center}.nx-demo.small.clip{background:#fff}
 .nx-title{margin-top:6px}.nx-side .nx-title{margin-top:0}
 .nx-name{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;text-align:start}.nx-name h1{font-size:24px;line-height:28px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}.nx-name .icn{font-size:20px;color:var(--mu);flex:none}
 .nx-side .nx-name h1{font-size:19px;line-height:24px}
@@ -151,14 +147,13 @@
 .nx-rest.ready .tm b{color:var(--warm)}
 
 /* every set on one sheet */
-.nx-all .ex{border-top:1px solid rgba(var(--w),.1);padding:8px 0 14px}.nx-all .nm{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;text-align:start}.nx-all .nm b{font-weight:600;text-transform:capitalize}.nx-all .nm span{color:var(--mu)}
+.nx-all .ex{border-top:1px solid rgba(var(--w),.1);padding:8px 0 14px}.nx-all .nm span{flex:none;padding-inline-start:10px}.nx-all .nm{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;text-align:start}.nx-all .nm b{font-weight:600;text-transform:capitalize}.nx-all .nm span{color:var(--mu)}
 .nx-all .pips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nx-all .pips button{min-height:52px;border-radius:14px;border:1px solid rgba(var(--w),.22);padding:4px 6px;font-size:14px;line-height:18px;text-align:center}.nx-all .pips b{display:block;font-weight:550}.nx-all .pips span{display:block;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis}.nx-all .pips .d{background:var(--fg);color:var(--on);border-color:transparent}.nx-all .pips .d span{color:inherit;opacity:.75}
-@media (max-width:359px){.nx-home h1{font-size:31px}.nx-act .stp:not(.mini) button{width:40px;min-width:40px}.nx-rest .tm span{display:none}}
+@media (max-width:359px){.nx-home h1{font-size:31px}.nx-act .stp:not(.mini) button{width:36px;min-width:36px}.nx-act .stp:not(.mini) .num{font-size:22px}.nx-rest .tm span{display:none}}
 
 .nx-dock .cap{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.nx-dock .cap::first-letter{text-transform:uppercase}
 /* What was just logged is said at the top: at the bottom it covered the next thing to press. */
 .nx body.nx-wo #toast{top:calc(var(--sat) + var(--conn) + 58px);bottom:auto}
 
 /* A short phone keeps its room for the sets. */
-@media (max-height:700px){.nx-stage,.nx-stage .nx-demo{height:148px}.nx-stage .nx-demo.own{width:200px}.nx-stage .nx-demo.own img{width:200px;height:185px}.nx-stage .nx-demo.clip,.nx-stage .nx-demo.custom{width:148px;height:144px}}
-:root.nx :where(.lrow-i:not([style],.rest)){color:var(--on-acc)}
+@media (max-height:700px){.nx-stage,.nx-stage .nx-demo{height:148px}.nx-stage:has(.own),.nx-stage .nx-demo.own{height:170px}.nx-stage .nx-demo.own{width:184px}.nx-stage .nx-demo.clip,.nx-stage .nx-demo.custom{width:148px;height:144px}}

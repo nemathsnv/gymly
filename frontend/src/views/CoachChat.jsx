@@ -29,6 +29,7 @@ import {
   changeTitle, changeValues, exName, canRevert, revertLast
 } from '../lib/coach.js'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
+import { next } from '#next'
 import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS } from '../lib/coach-api.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -418,7 +419,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
         </p>}
       </div>
 
-      <Insights S={S} window={marked.evidence} />
+      {!next && <Insights S={S} window={marked.evidence} />}
 
       {marked.changes.map(c => {
         const stale = c.status === 'stale'
@@ -436,6 +437,8 @@ function ReviewCard({ p, S, update, toast, refresh }) {
         </Button>
         <Button onClick={discard}>{t('Dismiss all')}</Button>
       </div>
+      {/* The answer first, the numbers behind it for whoever wants to check. */}
+      {next && <details className="nx-why"><summary>{t('What the Coach looked at')}<Icon name="chevronDown" /></summary><Insights S={S} window={marked.evidence} /></details>}
     </div>
   </div>
 }

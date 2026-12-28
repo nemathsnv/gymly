@@ -121,3 +121,48 @@ export function layersWorked(workouts, exOf, at, { days = 7, now = Date.now() } 
   const top = Math.max(0, ...Object.values(n))
   return { main: LAYERS.filter(l => n[l] && n[l] >= top * 0.66), help: LAYERS.filter(l => n[l] && n[l] < top * 0.66 && n[l] >= top * 0.25), sets: n }
 }
+
+/** The drawn parts behind each of the app's own muscle groups. Hip flexors have none: they lie
+ *  under what the figure shows. */
+export const PARTS_OF = {
+  trapezius: ['traps', 'trapsmid'], deltoids: ['front', 'side', 'rear', 'rotator'], chest: ['chest', 'chestup'],
+  'upper-back': ['upback', 'lats'], serratus: ['serratus'], biceps: ['biceps', 'brachialis'], triceps: ['triceps'],
+  forearm: ['forearms'], abs: ['absup', 'abslow'], obliques: ['obliques'], 'lower-back': ['lowback'],
+  gluteal: ['glutes', 'glutemed'], quadriceps: ['quads'], hamstring: ['hams'], adductors: ['adductors'],
+  'hip-flexors': [], calves: ['calves', 'soleus'], tibialis: ['shins'],
+}
+
+// Where each part sits on the picture (left, right, top, bottom, as a share of it), on the side
+// that shows it best. For cutting a small picture out of the body.
+const AT = {
+  abslow: [.2, .3, .39, .47], absup: [.2, .3, .3, .39], adductors: [.18, .32, .47, .66], biceps: [.09, .41, .26, .34],
+  brachialis: [.06, .43, .28, .35], calves: [.6, .9, .7, .84], chest: [.14, .36, .22, .3], chestup: [.16, .33, .19, .23],
+  forearms: [.03, .47, .32, .45], front: [.09, .41, .17, .27], glutemed: [.63, .87, .42, .54], glutes: [.64, .86, .45, .57],
+  hams: [.63, .87, .55, .7], lats: [.63, .87, .25, .43], lowback: [.72, .78, .36, .46], neck: [.21, .29, .12, .19],
+  obliques: [.15, .35, .3, .47], quads: [.12, .37, .47, .7], rear: [.58, .92, .17, .25], rotator: [.62, .88, .21, .28],
+  serratus: [.15, .35, .27, .32], shins: [.11, .39, .72, .89], side: [.09, .41, .17, .28], soleus: [.6, .9, .8, .93],
+  traps: [.64, .86, .11, .2], trapsmid: [.66, .84, .2, .35], triceps: [.56, .93, .23, .34], upback: [.68, .81, .23, .29],
+}
+
+const ARM = ['biceps', 'brachialis', 'triceps', 'forearms']
+
+/**
+ * The square of the picture that shows a list of parts: { x, y, w } as shares of its width (x, w)
+ * and height (y). Taken from the side, front or back, that more of the parts are best seen from.
+ */
+export function cropOf({ main = [], help = [] }) {
+  const parts = main.length ? main : help
+  const back = l => AT[l][0] > .5
+  const side = parts.filter(back).length * 2 > parts.length
+  const shown = parts.filter(l => back(l) === side)
+  if (!shown.length) return { x: .05, y: .08, w: .4 }
+  const top = Math.min(...shown.map(l => AT[l][2])), bottom = Math.max(...shown.map(l => AT[l][3]))
+  // Two lower legs are far apart, so one of them stands for both.
+  if (top >= .68) return { x: side ? .56 : .09, y: Math.min(1 - .24 * 8 / 9, (top + bottom) / 2 - .24 * 4 / 9), w: .24 }
+  // Both arms are at the edges of the picture, where a square around the middle would miss them.
+  if (shown.every(l => ARM.includes(l))) return { x: Math.max(0, Math.min(...shown.map(l => AT[l][0])) - .06), y: (top + bottom) / 2 - .24 * 4 / 9, w: .24 }
+  // The picture is 8 wide and 9 high; a square of width w is w * 8/9 of its height.
+  const w = Math.min(.46, Math.max(.32, (bottom - top + .06) * 9 / 8))
+  const h = w * 8 / 9
+  return { x: (side ? .75 : .25) - w / 2, y: Math.max(0, Math.min(1 - h, (top + bottom) / 2 - h / 2)), w }
+}

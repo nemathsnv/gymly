@@ -21,3 +21,7 @@ export const bodyOf = ({ main = [], help = [] }, figure) => {
   const p = person(figure)
   return [BODY[p + '-base'], ...help.map(l => BODY[`${p}-${l}2`]), ...main.map(l => BODY[`${p}-${l}`])].filter(Boolean)
 }
+
+/** One part's picture: `help` gives the orange drawing, otherwise the red one. */
+export const partOf = (layer, figure, help) => BODY[`${person(figure)}-${layer}${help ? '2' : ''}`]
+export const baseOf = figure => BODY[person(figure) + '-base']
