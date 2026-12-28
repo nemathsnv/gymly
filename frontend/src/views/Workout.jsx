@@ -472,6 +472,17 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   // counting every row and making the second half look like an extra set.
   const setNumOf = (s, i) => setNumberAt(entry.sets, i)
   const sideTagOf = s => s.side === 'L' ? t('Left') : s.side === 'R' ? t('Right') : null
+  // The redesign asks for whole reps left; the half steps, and taking a rating back, are here.
+  const exactEffort = (s, i) => {
+    const k = kind === 'rpe' ? 'rpe' : 'rir'
+    const row = (x, side, set, done) => ({
+      icon: 'gauge', label: t('Exact effort') + (side ? ' · ' + (side === 'L' ? t('Left') : t('Right')) : ''),
+      sub: x[k] == null ? t('Not rated') : `${k.toUpperCase()} ${fmtNum(x[k])}`,
+      onClick: () => effortPickerSheet(k, x[k] ?? null, v => { set(v); if (v != null && !x.done) done() }),
+    })
+    return s.sides ? ['L', 'R'].map(d => row(s.sides[d], d, v => setSide(i, d, k, v), () => onToggleSide(i, d)))
+      : [row(s, null, v => onField(i, k, v), () => onToggle(i))]
+  }
   const openSetMenu = (s, i) => {
     const warm = isWarmupRow(s)
     const sideTag = sideTagOf(s)
@@ -492,6 +503,7 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
           // as RIR 0 wherever effort is read, unless a rating was logged on the set. A timed
           // per-side pair is one set, so both halves get it.
           !warm && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(s), onClick: () => toggleFailureAt(i) },
+          ...(nx && !warm && mode === 'reps' ? exactEffort(s, i) : []),
         ] },
         { title: t('Add to this set'), items: [
           !warm && mode === 'reps' && !isRestPauseSet(s) && { icon: 'arrowDown', label: t('Drop set'), sub: t('+ Drop'), onClick: () => addDropRow(i) },

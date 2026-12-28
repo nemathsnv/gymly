@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.js'
 import { t } from '../lib/i18n.js'
+import { next } from '#next'   // the redesign's figure, null in every normal build
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
 //
@@ -61,7 +62,11 @@ function View({ view, levels, onMuscle, selected }) {
  * `{ at, level, exclusive? }` `thresholds` for a fixed absolute scale (recovery views use this
  * to keep their semantic bands stable); omitting it preserves the balance behavior.
  */
-export default function BodyMap({ load = {}, thresholds, body = 'male', onMuscle, selected, className = '' }) {
+export default function BodyMap(props) {
+  return next ? <next.BodyMap {...props} /> : <TodaysMap {...props} />
+}
+
+function TodaysMap({ load = {}, thresholds, body = 'male', onMuscle, selected, className = '' }) {
   const paths = useBodyPaths()
   const levels = levelsOf(load, thresholds)
   const g = paths && (paths[body] || paths.male)

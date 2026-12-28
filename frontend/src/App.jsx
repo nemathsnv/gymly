@@ -189,7 +189,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding
+  const noTabs = inWorkout || (loc.pathname === '/coach' && !next) || needsMobileOnboarding
 
   const authed = user || isGuest
   const HomeView = next ? next.Home : Home
@@ -214,10 +214,11 @@ function Shell() {
               {/* Gym check-in. Settings → On Home hides its Home card (S.checkIn); the screen
                   itself stays reachable either way. */}
               <Route path="/checkin" element={<CheckIn />} />
-              <Route path="/plan" element={<Plan />} />
+              <Route path="/plan" element={next ? <next.Plan /> : <Plan />} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />
               <Route path="/workout" element={<Workout />} />
-              <Route path="/stats" element={<Stats />} />
+              <Route path="/stats" element={next ? <next.Progress /> : <Stats />} />
+              {next && <Route path="/stats/:part" element={<next.ProgressPart />} />}
               <Route path="/history" element={<History />} />
               <Route path="/library" element={<Library />} />
               <Route path="/muscles" element={<Muscles />} />
