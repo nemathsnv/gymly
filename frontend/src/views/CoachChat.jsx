@@ -18,7 +18,7 @@ import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtDate, fmtNum, DAYS, weekOrder, weekStartOf } from '../lib/format.js'
+import { fmtDate, fmtNum, todayISO, DAYS, weekOrder, weekStartOf } from '../lib/format.js'
 import { exLine } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
@@ -33,6 +33,7 @@ import { next } from '#next'
 import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS } from '../lib/coach-api.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import { afterScrollRestore } from '../components/Modals.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
 import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.jsx'
@@ -52,6 +53,8 @@ export default function CoachChat() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const endRef = useRef(null)
+  const [older, setOlder] = useState(false)
+  const settled = useRef(null)
   const prevJob = useRef(null)
   const coachMode = coachLocal?.mode
 
@@ -60,7 +63,7 @@ export default function CoachChat() {
   // Not before the store has loaded: a cold start straight on #/coach would otherwise read an
   // empty state, decide there is no consent, and bounce a consenting user into the intake.
   useEffect(() => {
-    if (!storeReady) return
+    if (!storeReady || next) return   // the redesign says what is missing on this page (below)
     if (!ok) nav('/home', { replace: true })
     else if (!ready) nav('/coach/intake', { replace: true })
   }, [storeReady, ok, ready])
@@ -95,9 +98,18 @@ export default function CoachChat() {
     })
   }, [job, pending, loading, last?.id])
 
-  useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
+  // The redesign reads from the top: the summary, then the newest answer, with the rest folded. So
+  // it opens where it starts, and goes back there when the conversation moves on.
+  const turn = `${S.coach?.chat?.length || 0} ${job?.id || !!job} ${pending?.id || !!pending}`
+  useEffect(() => {
+    if (!next || loading) return
+    if (settled.current != null && settled.current !== turn) { setOlder(false); afterScrollRestore(() => window.scrollTo?.(0, 0)) }
+    settled.current = turn
+  }, [turn, loading])
 
-  if (!ready) return null
+  useEffect(() => { if (!next && typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
+
+  if (!ready) return next && storeReady ? <next.CoachStart offered={ok}><Insights S={S} window={next.coachWindow(todayISO())} /></next.CoachStart> : null
   const coach = S.coach || emptyCoach()
   const community = !!config?.coach?.community && !DEMO && !(MOBILE && coachMode === 'byok')
 
@@ -181,6 +193,11 @@ export default function CoachChat() {
     }
   })
 
+  // What was said since the last question is on the page; everything before it is one tap away.
+  const chat = coach.chat || []
+  const asked = chat.findLastIndex(m => m.role === 'user')
+  const from = !next || older ? 0 : pending && !job ? chat.length : Math.max(0, asked)
+
   const status = job ? t('thinking…') : pending ? t('has a suggestion for you') : t('here when you need it')
   const placeholder = pending?.kind === 'create'
     ? t('What should change?')
@@ -192,15 +209,18 @@ export default function CoachChat() {
       <div className="chat-av"><Icon name="sparkles" /></div>
       <div className="grow">
         <h1>{t('Coach')}</h1>
-        <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
+        {!next && <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>}
       </div>
       <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
     </div>
 
-    <div className="msgs">
-      <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
+    {next && <next.CoachLead />}
 
-      {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
+    <div className="msgs">
+      {next && from > 0 && <button className="nx-older" onClick={() => setOlder(true)}><Icon name="history" />{t('Earlier in this chat')}</button>}
+      {from === 0 && <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>}
+
+      {chat.slice(from).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
 
       {job && <Typing S={S} kind={job.kind} coachLocal={coachLocal} config={config} />}
 
@@ -209,6 +229,8 @@ export default function CoachChat() {
         : pending.kind === 'debrief'
           ? <DebriefCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />
           : <ReviewCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />)}
+
+      {next && idle && <Insights S={S} window={next.coachWindow(todayISO())} />}
 
       <div ref={endRef} />
     </div>
@@ -449,12 +471,18 @@ function ChangeRow({ c, S, stale, badge, children }) {
     <div className="grow">
       <div className="pcard-chg-t">{changeTitle(c, S)}{c.routineName ? <span className="dim" style={{ fontWeight: 400 }}> · {c.routineName}</span> : null}</div>
       {vals && <div className="pcard-chg-v"><span className="tag">{vals.before}</span><Icon name="chevronRight" style={{ fontSize: 12, color: 'var(--label-3)' }} /><span className="tag acc">{vals.after}</span></div>}
-      <div className="pcard-chg-w">{c.why}</div>
+      {next ? <Why text={c.why} /> : <div className="pcard-chg-w">{c.why}</div>}
       {stale && <div className="pcard-chg-stale">{t('Doesn’t match your plan any more, so it can’t be applied.')}</div>}
     </div>
     {badge}
     {children}
   </div>
+}
+
+/** The reason in two lines, the rest on a tap, so all the changes and the button stay in reach. */
+function Why({ text }) {
+  const [all, setAll] = useState(false)
+  return <button type="button" className={'pcard-chg-w nx-clamp' + (all ? ' all' : '')} aria-expanded={all} onClick={() => setAll(!all)}>{text}</button>
 }
 
 const Notes = ({ notes }) => !!notes?.length && <div className="pcard-notes">

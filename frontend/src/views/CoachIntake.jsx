@@ -22,6 +22,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { activeProfile } from '../lib/equipment.js'
 import Icon from '../components/Icon.jsx'
 import { Button, TextArea } from '../components/ui.jsx'
+import { next as redesign } from '#next'
 import '../coach.css'
 
 // Each choice's text returns [title, detail] in the current language, through literal t() calls
@@ -79,7 +80,7 @@ export default function CoachIntake() {
   }))
   const set = patch => setP(v => ({ ...v, ...patch }))
 
-  if (!coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })) { nav('/home', { replace: true }); return null }
+  if (!coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })) { nav(redesign ? '/coach' : '/home', { replace: true }); return null }
 
   const key = STEPS[step]
   const last = step === STEPS.length - 1
@@ -87,7 +88,7 @@ export default function CoachIntake() {
   const optional = ['equipment', 'limits', 'extras'].includes(key)
 
   const next = () => (last ? finish() : setStep(step + 1))
-  const back = () => (step ? setStep(step - 1) : nav(editing ? '/coach' : '/plan'))
+  const back = () => (step ? setStep(step - 1) : nav(editing || redesign ? '/coach' : '/plan'))
 
   const agree = () => {
     update(s => { s.coach = { ...(s.coach || emptyCoach()), consent: { agreedAt: new Date().toISOString(), version: CONSENT_VERSION } } })
@@ -139,7 +140,7 @@ export default function CoachIntake() {
     </div>
 
     <div className="ob-body">
-      {key === 'consent' && <Consent onAgree={agree} onDecline={() => nav('/plan')} />}
+      {key === 'consent' && <Consent onAgree={agree} onDecline={() => nav(redesign ? '/coach' : '/plan')} />}
 
       {key === 'goal' && <>
         <div className="ob-eyebrow">{t('Your goal')}</div>

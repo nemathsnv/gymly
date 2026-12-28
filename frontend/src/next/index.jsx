@@ -12,6 +12,7 @@ import { demoOf } from './media.js'
 import Plan, { PlanWeek, RoutinePic } from './Plan.jsx'
 import { RoutineRow, routineLine } from './Routine.jsx'
 import Progress, { ProgressPart, WorkoutPic } from './Progress.jsx'
+import { CoachLead, CoachStart, coachWindow } from './Coach.jsx'
 import { ACCENTS, ACCENT_NAMES } from '../lib/format.js'
 import { classicOn, workoutMenu } from './prefs.js'
 
@@ -21,7 +22,7 @@ ACCENTS.lime = '#F4F6F8'
 ACCENT_NAMES.lime = 'Plain'
 
 export const next = {
-  Home, TabBar, Workout, Exercise, BodyMap, demoOf, Plan, PlanWeek, RoutinePic, RoutineRow, routineLine, Progress, ProgressPart, WorkoutPic, workoutMenu,
+  Home, TabBar, Workout, Exercise, BodyMap, demoOf, Plan, PlanWeek, RoutinePic, RoutineRow, routineLine, Progress, ProgressPart, WorkoutPic, CoachLead, CoachStart, coachWindow, workoutMenu,
   // The new workout screen is for the session you are in. Correcting a saved workout, or logging
   // one from another day, is a form to fill in rather than a set to do now: today's screen has it.
   draws: A => !classicOn() && !!A && !A.editingWorkoutId && !A.backfill,
