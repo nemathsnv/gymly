@@ -49,6 +49,9 @@ function BuiltinMedia({ ex, id, compact, minimizable }) {
     <div className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '') + (own ? ' own' : '')} id={id} onClick={onTap}>
       {failed === 'all'
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
+        : showGif && own && isVideoSrc(own.clip)
+          ? <video ref={autoplayMuted} src={own.clip} poster={own.still} autoPlay muted loop playsInline disablePictureInPicture
+              aria-label={exerciseNameFor(ex)} onError={onError} />
         : showGif && clip && clipSrc
           // No poster: Android's WebView went back to it at every loop and stalled there (the
           // still above stands in while the clip loads, so nothing is lost without it).
