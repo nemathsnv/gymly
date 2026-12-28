@@ -28,5 +28,7 @@ export function appBase(loc = typeof location !== 'undefined' ? location : null)
   const path = ((loc && loc.pathname) || '/').replace(/[\\/]+/g, '/')
   const base = path.slice(0, path.lastIndexOf('/') + 1) || '/'
   if (new URL(base, PROBE).origin !== PROBE) throw new Error('Refusing an API base that points at another site: ' + JSON.stringify(base))
+  // The redesign's test build sits in next/ beside the app and uses the same API, one level up.
+  if (import.meta.env?.VITE_BESIDE === '1') return base.replace(/next\/$/, '')
   return base
 }

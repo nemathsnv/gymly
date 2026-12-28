@@ -25,6 +25,12 @@ COPY frontend/ ./
 # cannot be answered from the phone. Unset, the app reports package.json's version as before.
 ARG APP_BUILD=""
 RUN APP_BUILD="$APP_BUILD" npm run build
+# The redesign (frontend/src/next) to train with before it replaces anything: a second build at
+# /next/, on the same account and API. The app above has none of it. The exercise media is the
+# one copy at the root.
+RUN APP_BUILD="$APP_BUILD" VITE_NEXT=1 VITE_BESIDE=1 \
+    VITE_IMG_BASE=../exercise-media/still/ VITE_GIF_BASE=../exercise-media/clip/ \
+    npm run build -- --outDir dist/next
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine
 # Same reason as in api/Dockerfile: alpine fixes land faster than the nginx image is rebuilt.

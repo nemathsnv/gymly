@@ -79,6 +79,7 @@ jobs:
           done
           jq -e '.ok == true and .writable == true' /tmp/gymly-health.json
           curl -fsS http://127.0.0.1:8090/ | grep -q '<title>Gymly</title>'
+          curl -fsS http://127.0.0.1:8090/next/ | grep -q 'content="Gymly Next"'
           curl -fsS http://127.0.0.1:8090/version.json | jq -e --arg sha "$REVISION" '.revision == $sha and .name == "Gymly"'
       - name: Package release
         env:
