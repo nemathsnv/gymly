@@ -251,7 +251,7 @@ export const imgSrc = (ex, figure) => IMG_BASE + (drawing(ex, figure) ? drawing(
 const clipFile = f => (CLIP_EXT !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + CLIP_EXT : f)
 export const gifSrc = (ex, figure) => GIF_BASE + clipFile(drawing(ex, figure) ? drawing(ex, figure) + '.mp4' : ex.gif)
 // The catalogue's animations are short MP4 loops; a fork's or an older build's may still be GIFs.
-export const isVideoSrc = src => /\.(mp4|webm)(\?|$)/i.test(src || '')
+export const isVideoSrc = src => /\.(mp4|webm|mov)(\?|$)/i.test(src || '')
 
 // Cardio exercises log time + speed instead of weight × reps.
 export const isCardio = idOrEx => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.bp === 'cardio'

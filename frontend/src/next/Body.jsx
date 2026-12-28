@@ -42,7 +42,9 @@ function Moving({ clip, still, alt }) {
   const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   return <>
     <img src={still} alt={alt} draggable={false} style={{ opacity: on ? 0 : 1 }} />
-    {!calm && <img src={clip} alt="" draggable={false} onLoad={() => setOn(true)} style={{ opacity: on ? 1 : 0 }} />}
+    {!calm && (isVideoSrc(clip)
+      ? <video ref={autoplayMuted} src={clip} autoPlay muted loop playsInline disablePictureInPicture aria-hidden="true" onPlaying={() => setOn(true)} onError={() => setOn(false)} style={{ opacity: on ? 1 : 0 }} />
+      : <img src={clip} alt="" draggable={false} onLoad={() => setOn(true)} style={{ opacity: on ? 1 : 0 }} />)}
   </>
 }
 

@@ -1,11 +1,12 @@
 // The new app's own pictures: the body with its muscles (our render of MakeHuman's CC0 figure)
-// and the moving demos made with it. A demo is found by its file name, `<exercise id>-man.webp`
-// or `-woman.webp` with a `-still` beside each, so a new one needs no code. `ids.json` lets a
-// near-identical exercise borrow one.
+// and the moving demos made with it. A demo is found by its file name, `<exercise id>-man` or
+// `-woman`, with a `-still.webp` beside each, so a new one needs no code. The moving file may be an
+// animated picture (.avif, .webp) or a film (.mov); what cannot play it shows the still. `ids.json`
+// lets a near-identical exercise borrow one.
 import ids from './media/demos/ids.json'
 
-const files = glob => Object.fromEntries(Object.entries(glob).map(([p, url]) => [p.split('/').pop().replace('.webp', ''), url]))
-const DEMO = files(import.meta.glob('./media/demos/*.webp', { eager: true, query: '?url', import: 'default' }))
+const files = glob => Object.fromEntries(Object.entries(glob).map(([p, url]) => [p.split('/').pop().replace(/\.\w+$/, ''), url]))
+const DEMO = files(import.meta.glob('./media/demos/*.{webp,avif,mov}', { eager: true, query: '?url', import: 'default' }))
 const BODY = files(import.meta.glob('./media/body/*.webp', { eager: true, query: '?url', import: 'default' }))
 
 const person = figure => (figure === 'female' ? 'woman' : 'man')

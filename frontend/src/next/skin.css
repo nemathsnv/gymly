@@ -51,7 +51,7 @@
 :root.nx .swrow.flash .swfront{animation:nxflash .5s ease}@keyframes nxflash{0%,35%{background:var(--fill2)}}
 :root.nx .thumb{width:54px;height:54px;border-radius:16px}
 :root.nx .thumb.own,:root.nx .exmedia.own{background:var(--fill)}:root.nx .thumb.own{object-fit:contain}
-:root.nx .exmedia.own img{height:auto;aspect-ratio:702/648}:root.nx .exmedia.own.compact img{height:120px;aspect-ratio:auto}
+:root.nx .exmedia.own:has(>video){background:var(--fill)}:root.nx .exmedia.own img,:root.nx .exmedia.own video{height:auto;aspect-ratio:702/648;background:none}:root.nx .exmedia.own.compact img,:root.nx .exmedia.own.compact video{height:120px;aspect-ratio:auto}
 :root.nx .thumb-x{background:var(--fill);color:var(--mu2)}
 :root.nx .ex-grid .item{border:0;padding:10px;border-radius:22px;background:var(--fill)}
 :root.nx .ex-grid .item .thumb{width:100%;height:auto}
