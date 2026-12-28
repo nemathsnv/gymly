@@ -333,6 +333,11 @@
 :root.nx .composer-in{align-items:flex-end}:root.nx .send{width:52px;height:52px;font-size:22px}:root.nx .send:disabled{opacity:1;background:var(--surface-2);color:var(--mu)}
 :root.nx .composer-cap{font-size:14px;color:var(--mu)}
 :root.nx .chips-row{gap:8px;margin-bottom:10px;padding:0}:root.nx .qchip{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:var(--surface);font-size:16px;font-weight:550}:root.nx .qchip .icn{display:none}
+.nx-lead{font-size:20px;line-height:28px;margin:0 0 20px;color:var(--fg);text-wrap:pretty}
+.nx-older{align-self:flex-start;display:flex;align-items:center;gap:8px;min-height:44px;margin:-8px 0;padding:0;background:none;color:var(--mu);font-size:15px;font-weight:550}.nx-older .icn{font-size:18px}
+:root.nx .chat>.ins,:root.nx .msgs>.ins{padding:0}.nx-start .pcard{margin-bottom:26px}.nx-start .pcard-ft:empty{padding:0 0 8px}:root.nx .nx-start.chat{padding-bottom:calc(110px + var(--sab))}
+:root.nx .pcard-chg-v .tag{background:none;padding:0;color:var(--mu)}:root.nx .pcard-chg-v .tag.acc{color:var(--fg)}
+.nx-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;background:none;padding:0;text-align:start;font-weight:400}.nx-clamp.all{-webkit-line-clamp:none}
 /* typing: the keyboard takes the bottom bar's place */
 :root.nx:has(.composer textarea:focus) #tabbar{display:none}:root.nx:has(.composer textarea:focus) .composer{padding-bottom:calc(10px + var(--sab))}
 
