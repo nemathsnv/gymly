@@ -105,6 +105,9 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), umami, flavor, swStamp, catalogueMedia],
   base: './',
+  // The redesign in progress (src/next) is its own build: VITE_NEXT=1 swaps its screens in, any
+  // other build gets the empty stand-in and none of its code, styles or pictures.
+  resolve: { alias: { '#next': fileURLToPath(new URL(process.env.VITE_NEXT === '1' ? './src/next/index.jsx' : './src/next/off.js', import.meta.url)) } },
   server: {
     // The Coach's core (payload, validator, prompts, HTTP adapters) lives in ../api/coach/core
     // and is imported by the phone build. vite build and vitest already reach it; the dev

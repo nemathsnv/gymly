@@ -54,6 +54,7 @@ import { setTrendOn, setTrendsFor, lastTimeFor, trendGlyph, trendLabel, trendCla
 import { formulaOf } from '../lib/onerm.js'
 import { setNoteOf } from '../lib/set-notes.js'
 import { withMeaning, historyAs, dbLoadFor, entryDbLoad, bellsIn, ownedWeightsFor } from '../lib/dumbbells.js'
+import { next } from '#next'   // the redesign's screens (src/next), null in every normal build
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -122,7 +123,7 @@ const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-﻿]/
 // enough to turn over, far shorter than the rest the set earns once both sides are held.
 const SWITCH_SIDES_SEC = 10
 
-function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
+function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy, nx }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const working = useUI(s => s.work)
@@ -402,14 +403,14 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   // The line under a set row (or a drop sub-row): shown on the first loaded row and whenever the
   // stack changes from the loaded row before it, so a run of equal weights shows its plates once.
   // What to strip and what to add rides along, except in the compact view.
-  const loadLine = key => {
+  const loadLine = (key, always) => {
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
     if (!L) return null
     let p = at - 1
     while (p >= 0 && !loadSeq[p].load) p--
     const prev = p >= 0 ? loadSeq[p].load : null
-    if (prev && sameLoad(prev, L)) return null
+    if (!always && prev && sameLoad(prev, L)) return null
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
     const stack = L.plates.map(w => fmtPlate(w)).join(' + ')
     const text = L.barOnly ? t('Bar only')
@@ -596,7 +597,7 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   // the drops and bursts hang under that side's row, each editable, exactly like a straight set's
   // do under its row. Reads the side object, not the aggregate.
   const sideExtras = (s, i, side) => {
-    const sd = (s.sides && s.sides[side]) || {}
+    const sd = side ? (s.sides && s.sides[side]) || {} : s
     return <>
       {dropsOf(sd).map((d, di) => (
         <div className="subrow" key={'d' + di}>
@@ -670,6 +671,15 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
       {row}
     </SwipeRow>
   }
+  // The redesign draws this same exercise its own way (src/next/Exercise.jsx), from the same
+  // columns, steppers and handlers.
+  if (nx) return <next.Exercise c={{
+    S, entry, entryIdx, ex, mode, timed, perSide, kind, col1, col2, col3, nx, plan, guidance, pinnedNote, standingNote, refBest,
+    cfgNote: cfg.note, weightUnit: bells === 'each' ? t('{0} each', S.unit) : bells === 'total' ? t('{0} total', S.unit) : bw ? t('Added ({0})', S.unit) : S.unit,
+    refSets: ref ? (refBest ? [ref.set] : ref.sets.filter(x => !isWarmupRow(x))).map(x => setLabel(entry.id, { ...x, rir: undefined, rpe: undefined }, ref.target, speedUnit)) : [],
+    cell, sideCell, sideExtras, setExtras: sideExtras, loadText: key => loadLine(key, true), setNumOf, sideTagOf, trendMark, trendSay, swipe: swipeRow,
+    openMore, openSetMenu, onField, setSide, onToggle, onToggleSide, onAddSet, onStartTimed, onNoProg, onProgressionSettings,
+  }} />
   return <>
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
         first set is on screen without scrolling; a tap brings the full animation back. */}
@@ -1532,7 +1542,8 @@ function ActiveWorkout() {
         A.backfill && A.entries.length > 0 && { icon: 'checkCircle', label: t('Mark all sets done'), onClick: markAllDone },
         clockOn && { icon: 'stopwatch', label: t('Workout timer'), sub: clockPaused ? t('Paused') : null, onClick: openTimerMenu },
         { icon: 'pencil', label: t('Rename workout'), onClick: renameWorkoutSheet },
-        { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
+        ...(next ? next.workoutMenu(A) : []),
+        !next?.draws(A) && { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         noProgSwitchable && { icon: 'chartLineSlash', label: t('Don’t count for progression'), sub: t('Every exercise in this workout'), on: sessionNoProg(A), onClick: toggleSessionNoProg },
       ] },
@@ -1992,6 +2003,15 @@ function ActiveWorkout() {
       api('/api/activity', { method: 'POST', body: JSON.stringify({ active: false, reason: 'navigated' }) }).catch(() => {})
     }
   }, [])
+
+  // The redesign's screen over this same session (src/next/Workout.jsx).
+  if (next?.draws(A)) return <next.Workout w={{
+    A, S, cur, unit, done, total, nav, clockOn, clockPaused, openViewMenu, addExercise, focusUnit, discardWorkout, ssTitle, unpairAt,
+    block: (idx, nx) => <ExerciseBlock key={A.id + ':' + idx} entryIdx={idx} nx={nx}
+      onPairPrev={idx > 0 && unitOf(units, idx).length < 2 ? () => pairAt(idx - 1, idx) : null}
+      onPairNext={idx < A.entries.length - 1 && unitOf(units, idx).length < 2 ? () => pairAt(idx, idx + 1) : null}
+      {...blockProps(idx)} />,
+  }} />
 
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
