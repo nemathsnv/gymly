@@ -61,6 +61,14 @@ const umami = {
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
+// VITE_BESIDE=1: the redesign's test build, served at next/ next to today's app (web/Dockerfile). Same
+// account and server, so it calls the API one level up (lib/app-base.js), keeps its offline copy
+// apart (public/sw.js) and has its own name on the home screen.
+const BESIDE = process.env.VITE_BESIDE === '1'
+const beside = {
+  name: 'gymly-beside',
+  transformIndexHtml: html => (BESIDE ? html.replace('name="apple-mobile-web-app-title" content="Gymly"', 'name="apple-mobile-web-app-title" content="Gymly Next"') : html)
+}
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy = []
 const swStamp = {
@@ -71,8 +79,12 @@ const swStamp = {
   closeBundle() {
     const html = join(outDir, 'index.html'), sw = join(outDir, 'sw.js')
     if (!existsSync(html) || !existsSync(sw)) return
-    const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
+    const stamp = (BESIDE ? 'next-' : '') + createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
     writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }))
+    if (BESIDE) {
+      const file = join(outDir, 'manifest.json')
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), name: 'Gymly Next', short_name: 'Gymly Next' }, null, 2) + '\n')
+    }
     writeFileSync(join(outDir, 'version.json'), JSON.stringify({ name: 'Gymly', version: appVersion, revision: process.env.APP_BUILD || 'dev' }) + '\n')
   }
 }
@@ -103,8 +115,11 @@ const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUIL
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), umami, flavor, swStamp, catalogueMedia],
+  plugins: [react(), umami, flavor, beside, swStamp, catalogueMedia],
   base: './',
+  // The redesign in progress (src/next) is its own build: VITE_NEXT=1 swaps its screens in, any
+  // other build gets the empty stand-in and none of its code, styles or pictures.
+  resolve: { alias: { '#next': fileURLToPath(new URL(process.env.VITE_NEXT === '1' ? './src/next/index.jsx' : './src/next/off.js', import.meta.url)) } },
   server: {
     // The Coach's core (payload, validator, prompts, HTTP adapters) lives in ../api/coach/core
     // and is imported by the phone build. vite build and vitest already reach it; the dev

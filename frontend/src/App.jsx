@@ -19,7 +19,7 @@ import { syncPushSubscription } from './lib/push.js'
 import { MOBILE } from './lib/mobile.js'
 import { exitWorkoutEdit, startFlow } from './sheets.jsx'
 import Icon from './components/Icon.jsx'
-import TabBar from './components/TabBar.jsx'
+import TodaysTabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
@@ -49,6 +49,7 @@ import HabitDetail from './views/HabitDetail.jsx'
 import CoachIntake from './views/CoachIntake.jsx'
 import CoachSetup from './views/CoachSetup.jsx'
 import OuraOverview from './views/OuraOverview.jsx'
+import { next } from '#next'   // the redesign's screens (src/next), null in every normal build
 
 // last known scrollY per route, so back-navigation can put the page where it was
 const scrollPositions = new Map()
@@ -191,6 +192,8 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding
 
   const authed = user || isGuest
+  const HomeView = next ? next.Home : Home
+  const TabBar = next ? next.TabBar : TodaysTabBar
   if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center', fontSize: 34, color: 'var(--label-3)' }}>
@@ -207,7 +210,7 @@ function Shell() {
         <ErrorBoundary>
           {!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : (
             <Routes>
-              <Route path="/home" element={<Home />} />
+              <Route path="/home" element={<HomeView />} />
               {/* Gym check-in. Settings → On Home hides its Home card (S.checkIn); the screen
                   itself stays reachable either way. */}
               <Route path="/checkin" element={<CheckIn />} />

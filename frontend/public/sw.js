@@ -5,6 +5,11 @@
    every deploy is a new worker with its own cache and the previous build's files are dropped on
    activate; the media cache (`MEDIA`) is kept across builds. */
 const CACHE = 'opengym-rt-__BUILD__'
+// The redesign's test build is served beside this one, at next/ (web/Dockerfile), with this same
+// worker stamped 'next-…'. The two share an origin, so they share its caches: each sweeps only its
+// own builds, or every update of one would take the other offline.
+const nextBuild = k => k.startsWith('opengym-rt-next-')
+const NEXT = nextBuild(CACHE)
 // Where the page leaves this browser's push device id (lib/push.js shareDeviceId) for the
 // pushsubscriptionchange handler below, which has no localStorage to read it from. Not a build
 // cache, so activate's sweep leaves it alone.
@@ -100,7 +105,7 @@ self.addEventListener('activate', e => {
     if (await c.match('index.html')) {
       // DEVICE_CACHE holds this browser's device id (the push re-register below needs it): not a
       // build, so an update never sweeps it.
-      const old = (await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
+      const old = (await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE && nextBuild(k) === NEXT)
       // A build from before MEDIA existed kept its media in its own cache: move it across first,
       // so the first update to this worker does not cost what the device already had offline.
       await Promise.all(old.map(k => adoptMedia(k).catch(() => {})))
@@ -238,7 +243,7 @@ self.addEventListener('pushsubscriptionchange', e => {
     if (!key) return
     const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
     const deviceId = await caches.open(DEVICE_CACHE).then(c => c.match(DEVICE_URL)).then(r => r ? r.text() : undefined).catch(() => undefined)
-    await fetch('api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
+    await fetch(NEXT ? '../api/push/subscribe' : 'api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
   })())
 })
 
@@ -247,7 +252,10 @@ self.addEventListener('pushsubscriptionchange', e => {
 // the network-first branch below, which cached them and handed an old document back as a 200
 // once the network was gone — the page then took it for the server's word. The Cache API ignores
 // the API's own `Cache-Control: no-store`, so the worker has to know to stay out of the way.
-const API = (() => { try { return new URL('api/', location.href).pathname } catch { return '/api/' } })()
+const API = (() => { try { return new URL(NEXT ? '../api/' : 'api/', location.href).pathname } catch { return '/api/' } })()
+// The test build has a worker of its own. Until that one is installed this one sees its requests
+// too, and would answer a slow one with THIS build's index.html, whose files are not in next/.
+const BESIDE = (() => { try { return NEXT ? null : new URL('next/', location.href).pathname } catch { return NEXT ? null : '/next/' } })()
 
 // /privacy, /terms (with or without a trailing slash or index.html), under any subpath.
 const LEGAL_PAGE = /\/(?:privacy|terms)(?:\/(?:index\.html)?)?$/
@@ -259,6 +267,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
+  if (BESIDE && url.pathname.startsWith(BESIDE)) return
   // The Privacy Policy and Terms (public/privacy/, public/terms/) are pages of their own, not
   // screens of the app. Left to the branch below, a slow network got them answered with the
   // cached app shell — index.html at /privacy, whose relative assets then miss. Straight to
